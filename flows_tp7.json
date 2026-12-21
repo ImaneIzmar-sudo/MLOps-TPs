@@ -1,0 +1,279 @@
+[
+    {
+        "id": "477bb8f50ad72595",
+        "type": "tab",
+        "label": "Flux 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "tp7flow1",
+        "type": "tab",
+        "label": "Reentrainer d'un clic"
+    },
+    {
+        "id": "tp7flow2",
+        "type": "tab",
+        "label": "Surveiller le modele"
+    },
+    {
+        "id": "tp7inject1",
+        "type": "inject",
+        "z": "tp7flow1",
+        "name": "Lancer le reentrainement",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "payload": "{}",
+        "payloadType": "json",
+        "x": 170,
+        "y": 100,
+        "wires": [
+            [
+                "tp7http1"
+            ]
+        ]
+    },
+    {
+        "id": "tp7http1",
+        "type": "http request",
+        "z": "tp7flow1",
+        "name": "Prefect : creer une execution",
+        "method": "POST",
+        "ret": "obj",
+        "url": "http://127.0.0.1:4200/api/deployments/e898b4b9-9bc1-4ea6-99e0-d599a462cdb9/create_flow_run",
+        "x": 440,
+        "y": 100,
+        "wires": [
+            [
+                "tp7resume"
+            ]
+        ]
+    },
+    {
+        "id": "tp7resume",
+        "type": "change",
+        "z": "tp7flow1",
+        "name": "Resume",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "'Execution ' & payload.name & ' creee, etat : ' & payload.state.name",
+                "tot": "jsonata"
+            }
+        ],
+        "x": 690,
+        "y": 100,
+        "wires": [
+            [
+                "tp7debug1"
+            ]
+        ]
+    },
+    {
+        "id": "tp7debug1",
+        "type": "debug",
+        "z": "tp7flow1",
+        "name": "Reponse de Prefect",
+        "active": true,
+        "tosidebar": true,
+        "tostatus": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 900,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "tp7inject2",
+        "type": "inject",
+        "z": "tp7flow2",
+        "name": "Toutes les 10 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "10",
+        "payload": "{\"dataframe_records\":[{\"montant\":8500.0,\"anciennete\":3,\"freq_24h\":9,\"nuit\":1}]}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 100,
+        "wires": [
+            [
+                "tp7http2"
+            ]
+        ]
+    },
+    {
+        "id": "tp7http2",
+        "type": "http request",
+        "z": "tp7flow2",
+        "name": "Modele : /invocations",
+        "method": "POST",
+        "ret": "obj",
+        "url": "http://127.0.0.1:8101/invocations",
+        "x": 380,
+        "y": 100,
+        "wires": [
+            [
+                "tp7switch"
+            ]
+        ]
+    },
+    {
+        "id": "tp7switch",
+        "type": "switch",
+        "z": "tp7flow2",
+        "name": "Fraude predite ?",
+        "property": "payload.predictions[0]",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "1",
+                "vt": "num"
+            },
+            {
+                "t": "eq",
+                "v": "0",
+                "vt": "num"
+            }
+        ],
+        "checkall": "true",
+        "outputs": 2,
+        "x": 600,
+        "y": 100,
+        "wires": [
+            [
+                "tp7alert"
+            ],
+            [
+                "tp7normal"
+            ]
+        ]
+    },
+    {
+        "id": "tp7alert",
+        "type": "change",
+        "z": "tp7flow2",
+        "name": "Message d'alerte",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "Transaction suspecte : 8500 MAD la nuit",
+                "tot": "str"
+            }
+        ],
+        "x": 810,
+        "y": 60,
+        "wires": [
+            [
+                "tp7fraude"
+            ]
+        ]
+    },
+    {
+        "id": "tp7fraude",
+        "type": "debug",
+        "z": "tp7flow2",
+        "name": "Alerte fraude",
+        "active": true,
+        "tosidebar": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1030,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "tp7normal",
+        "type": "debug",
+        "z": "tp7flow2",
+        "name": "Transaction normale",
+        "active": true,
+        "tosidebar": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 820,
+        "y": 150,
+        "wires": []
+    },
+    {
+        "id": "tp7catch",
+        "type": "catch",
+        "z": "tp7flow2",
+        "name": "Erreur d'appel",
+        "scope": [
+            "tp7http2"
+        ],
+        "uncaught": false,
+        "x": 160,
+        "y": 260,
+        "wires": [
+            [
+                "tp7date"
+            ]
+        ]
+    },
+    {
+        "id": "tp7date",
+        "type": "change",
+        "z": "tp7flow2",
+        "name": "Horodater l'incident",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "$now() & ' ALERTE service du modele indisponible : ' & error.message",
+                "tot": "jsonata"
+            }
+        ],
+        "x": 400,
+        "y": 260,
+        "wires": [
+            [
+                "tp7log",
+                "tp7debugerr"
+            ]
+        ]
+    },
+    {
+        "id": "tp7log",
+        "type": "file",
+        "z": "tp7flow2",
+        "name": "Journal des incidents",
+        "filename": "C:/Users/PC/tp-mlops/reports/alertes.log",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "utf8",
+        "x": 680,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "tp7debugerr",
+        "type": "debug",
+        "z": "tp7flow2",
+        "name": "Alerte service",
+        "active": true,
+        "tosidebar": true,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 680,
+        "y": 300,
+        "wires": []
+    }
+]
