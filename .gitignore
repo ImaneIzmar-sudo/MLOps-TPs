@@ -6,3 +6,45 @@ mlflow.db-*
 mlartifacts/
 mlruns/
 models/
+
+# Environnements
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# DVC
+.dvc/cache/
+.dvc/tmp/
+
+# Donnees volumineuses
+data/*.csv
+*.pkl
+*.joblib
+
+# Django
+db.sqlite3
+
+# Expo
+.expo/
+dist/
+
+# Fichiers temporaires
+.ipynb_checkpoints/
+
+*.log

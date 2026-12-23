@@ -1,0 +1,1 @@
+{"spec":{"template":{"spec":{"containers":[{"name":"fraude-api","image":"fraude-api:2.1","lifecycle":{"preStop":{"exec":{"command":["sleep","5"]}}}}]}}}}

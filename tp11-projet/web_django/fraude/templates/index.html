@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fraude bancaire - Django</title>
+<style>
+body{font-family:Arial;background:#eef2f7;padding:30px}
+.card{background:white;max-width:850px;margin:auto;padding:30px;border-radius:15px}
+h1,h2{color:#17365d}
+input,select{padding:10px;width:95%;border:1px solid #ccc;border-radius:6px}
+button{background:#2563eb;color:white;padding:14px;border:0;border-radius:8px;width:100%;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #ddd;text-align:center}
+th{background:#17365d;color:white}
+.resultat{background:#e0f2fe;padding:15px;margin:15px 0;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Detection de fraude bancaire</h1>
+<p>Interface Django - TP11 MLOps</p>
+
+<form method="post">
+{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">Analyser la transaction</button>
+</form>
+
+{% if resultat %}
+<div class="resultat">
+{% if resultat.fraude %}
+<h2>Fraude detectee</h2>
+{% else %}
+<h2>Transaction normale</h2>
+{% endif %}
+<p>Probabilite : {{ resultat.probabilite }}</p>
+<p>Version : {{ resultat.version_modele }}</p>
+<p>Identifiant : {{ resultat.id_requete }}</p>
+</div>
+{% endif %}
+
+{% if erreur %}
+<p style="color:red">{{ erreur }}</p>
+{% endif %}
+
+<h2>Historique des predictions</h2>
+<table>
+<tr>
+<th>Montant</th>
+<th>Probabilite</th>
+<th>Fraude</th>
+<th>Identifiant</th>
+</tr>
+{% for h in historique %}
+<tr>
+<td>{{ h.montant }}</td>
+<td>{{ h.probabilite }}</td>
+<td>{{ h.fraude|yesno:"Oui,Non" }}</td>
+<td>{{ h.id_requete }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="4">Aucune prediction</td></tr>
+{% endfor %}
+</table>
+</div>
+</body>
+</html>
